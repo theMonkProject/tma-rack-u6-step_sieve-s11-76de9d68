@@ -1,0 +1,10 @@
+state.rise = (input.clock_in > 0.5) * (state.prev_clock < 0.5)
+state.edge_count = state.edge_count + state.rise
+state.prev_clock = input.clock_in > 0.5
+state.tick = state.rise * (state.edge_count > (param.divide - 0.5))
+state.mod_value = select(state.tick, select(param.shape + input.shape_cv < 0.5, select(state.mod_value > 0, -1, 1), random()), state.mod_value)
+state.edge_count = select(state.tick, 0, state.edge_count)
+state.filter_coef = max(0.001, min(0.99, param.cutoff * exp2(input.cutoff_cv) + state.mod_value * (param.depth + input.depth_cv) * 0.4 * (1 - param.resonance * 0.5 - input.resonance_cv * 0.2)))
+state.filter_state = state.filter_state + (input.audio_in - state.filter_state) * state.filter_coef
+out.audio_out = tanh(state.filter_state / (1 - max(0, min(0.95, param.resonance + input.resonance_cv * 0.5))) * 0.8)
+state.filter_state = state.filter_state * (1 - param.resonance * 0.3)
